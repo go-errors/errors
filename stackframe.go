@@ -24,20 +24,14 @@ type StackFrame struct {
 	ProgramCounter uintptr
 }
 
-// NewStackFrame popoulates a stack frame object from the program counter.
+// NewStackFrame populates a stack frame from a return PC reported by runtime.Callers.
 func NewStackFrame(pc uintptr) (frame StackFrame) {
-
 	frame = StackFrame{ProgramCounter: pc}
-	if frame.Func() == nil {
-		return
-	}
-	frame.Package, frame.Name = packageAndName(frame.Func())
-
-	// pc -1 because the program counters we use are usually return addresses,
-	// and we want to show the line that corresponds to the function call
-	frame.File, frame.LineNumber = frame.Func().FileLine(pc - 1)
+	// Resolve the name and location together, including inlined calls.
+	caller, _ := runtime.CallersFrames([]uintptr{pc}).Next()
+	frame.Package, frame.Name = packageAndName(caller.Function)
+	frame.File, frame.LineNumber = caller.File, caller.Line
 	return
-
 }
 
 // Func returns the function that contained this frame.
@@ -96,8 +90,7 @@ func (frame *StackFrame) sourceLine() (string, error) {
 	return "???", nil
 }
 
-func packageAndName(fn *runtime.Func) (string, string) {
-	name := fn.Name()
+func packageAndName(name string) (string, string) {
 	pkg := ""
 
 	// The name includes the path name to the package, which is unnecessary
