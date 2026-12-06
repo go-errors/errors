@@ -6,7 +6,9 @@ go-errors/errors
 Package errors adds stacktrace support to errors in go.
 
 This is particularly useful when you want to understand the state of execution
-when an error was returned unexpectedly.
+when an error was returned unexpectedly. Use the standard library's `errors`
+package unless you need to capture a stack trace where an error is created or
+wrapped.
 
 It provides the type \*Error which implements the standard golang error
 interface, so you can use this library interchangeably with code that is
@@ -52,6 +54,17 @@ func main() {
         }
     }
 }
+```
+
+The example prints the error type and message, followed by the stack captured in
+`Crash`. The first two frames look like this (paths and addresses will vary):
+
+```text
+*errors.Error oh dear
+/path/to/crashy/crashy.go:8 (0x4a6146)
+	Crash: return errors.New(Crashed)
+/path/to/main.go:10 (0x4a613a)
+	main: err := crashy.Crash()
 ```
 
 Meta-fu
