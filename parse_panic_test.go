@@ -140,3 +140,23 @@ func TestParsePanic(t *testing.T) {
 		}
 	}
 }
+
+func TestParsePanicCreator(t *testing.T) {
+	for creator, want := range map[string]string{
+		"main.main in goroutine 1":            "main",
+		"main.(*worker).start in goroutine 1": "(*worker).start",
+		"main.(*worker).start":                "(*worker).start",
+	} {
+		trace := "panic: demo\n\ngoroutine 17 [running]:\n" +
+			"main.(*worker).start.func1()\n\t/tmp/main.go:5 +0x25\n" +
+			"created by " + creator + "\n\t/tmp/main.go:5 +0x1a\n"
+		parsed, err := ParsePanic(trace)
+		if err != nil {
+			t.Fatal(err)
+		}
+		frames := parsed.StackFrames()
+		if len(frames) != 2 || frames[1].Package != "main" || frames[1].Name != want {
+			t.Errorf("creator %q: want main.%s, got %#v", creator, want, frames)
+		}
+	}
+}
