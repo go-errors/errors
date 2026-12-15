@@ -50,6 +50,7 @@ import (
 	"fmt"
 	"reflect"
 	"runtime"
+	"sync"
 )
 
 // The maximum number of stackframes on any error.
@@ -58,10 +59,11 @@ var MaxStackDepth = 50
 // Error is an error with an attached stacktrace. It can be used
 // wherever the builtin error interface is expected.
 type Error struct {
-	Err    error
-	stack  []uintptr
-	frames []StackFrame
-	prefix string
+	Err        error
+	stack      []uintptr
+	framesOnce sync.Once
+	frames     []StackFrame
+	prefix     string
 }
 
 // New makes an Error from the given value. If that value is already an
@@ -190,14 +192,15 @@ func (err *Error) ErrorStack() string {
 // StackFrames returns an array of frames containing information about the
 // stack.
 func (err *Error) StackFrames() []StackFrame {
-	if err.frames == nil {
+	err.framesOnce.Do(func() {
+		if err.frames != nil {
+			return // ParsePanic already supplied the frames.
+		}
 		err.frames = make([]StackFrame, len(err.stack))
-
 		for i, pc := range err.stack {
 			err.frames[i] = NewStackFrame(pc)
 		}
-	}
-
+	})
 	return err.frames
 }
 
