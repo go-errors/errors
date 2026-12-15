@@ -1,6 +1,7 @@
 package errors
 
 import (
+	"sync"
 	"testing"
 )
 
@@ -27,4 +28,23 @@ func TestStackFramesMatchRuntimeCallers(t *testing.T) {
 			t.Errorf("frame %d: got PC %#x, want %#x", i, frame.ProgramCounter, pcs[i])
 		}
 	}
+}
+
+func TestConcurrentStackFrames(t *testing.T) {
+	err := New("shared")
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			frames := err.StackFrames()
+			if len(frames) == 0 || frames[0].ProgramCounter != err.Callers()[0] {
+				t.Error("incomplete stack frames")
+			}
+		}()
+	}
+	close(start)
+	wg.Wait()
 }
