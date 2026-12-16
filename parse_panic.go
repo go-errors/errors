@@ -78,31 +78,26 @@ func ParsePanic(text string) (*Error, error) {
 //     main.(*foo).destruct(0xc208067e98)
 //             /0/go/src/github.com/bugsnag/bugsnag-go/pan/main.go:22 +0x151
 func parsePanicFrame(name string, line string, createdBy bool) (*StackFrame, error) {
-	idx := strings.LastIndex(name, "(")
-	if idx == -1 && !createdBy {
-		return nil, Errorf("bugsnag.panicParser: Invalid line (no call): %s", name)
-	}
-	if idx != -1 {
+	if createdBy {
+		// Creator frames have no arguments. Parentheses here belong to
+		// the receiver, as in "main.(*worker).start in goroutine 1".
+		if idx := strings.LastIndex(name, " in goroutine "); idx != -1 {
+			name = name[:idx]
+		}
+	} else {
+		idx := strings.LastIndex(name, "(")
+		if idx == -1 {
+			return nil, Errorf("bugsnag.panicParser: Invalid line (no call): %s", name)
+		}
 		name = name[:idx]
 	}
-	pkg := ""
-
-	if lastslash := strings.LastIndex(name, "/"); lastslash >= 0 {
-		pkg += name[:lastslash] + "/"
-		name = name[lastslash+1:]
-	}
-	if period := strings.Index(name, "."); period >= 0 {
-		pkg += name[:period]
-		name = name[period+1:]
-	}
-
-	name = strings.Replace(name, "·", ".", -1)
+	pkg, name := packageAndName(name)
 
 	if !strings.HasPrefix(line, "\t") {
 		return nil, Errorf("bugsnag.panicParser: Invalid line (no tab): %s", line)
 	}
 
-	idx = strings.LastIndex(line, ":")
+	idx := strings.LastIndex(line, ":")
 	if idx == -1 {
 		return nil, Errorf("bugsnag.panicParser: Invalid line (no line number): %s", line)
 	}
