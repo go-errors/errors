@@ -49,7 +49,7 @@ func (frame *StackFrame) String() string {
 
 	source, err := frame.sourceLine()
 	if err != nil {
-		return str
+		source = "???"
 	}
 
 	return str + fmt.Sprintf("\t%s: %s\n", frame.Name, source)
