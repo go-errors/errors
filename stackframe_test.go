@@ -1,6 +1,7 @@
 package errors
 
 import (
+	"strings"
 	"sync"
 	"testing"
 )
@@ -47,4 +48,15 @@ func TestConcurrentStackFrames(t *testing.T) {
 	}
 	close(start)
 	wg.Wait()
+}
+
+func TestErrorStackWithoutSource(t *testing.T) {
+	const output = "panic: boom\n\ngoroutine 1 [running]:\nmain.run()\n\ttestdata/missing.go:12 +0x1\n"
+	err, parseErr := ParsePanic(output)
+	if parseErr != nil {
+		t.Fatal(parseErr)
+	}
+	if stack := err.ErrorStack(); !strings.Contains(stack, "run: ???") {
+		t.Fatalf("missing function name in stack without source: %q", stack)
+	}
 }
