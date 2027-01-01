@@ -95,3 +95,8 @@ This package is licensed under the MIT license, see LICENSE.MIT for details.
 * v1.4.2 performance improvement to ErrorStack() to avoid unnecessary work https://github.com/go-errors/errors/pull/40
 * v1.5.0 add errors.Join() and errors.Unwrap() copying the stdlib https://github.com/go-errors/errors/pull/40
 * v1.5.1 fix build on go1.13..go1.19 (broken by adding Join and Unwrap with wrong build constraints)
+* v1.5.2
+  * Fix a data race when multiple goroutines call `StackFrames` on the same error.
+  * Resolve names and locations for inlined calls and retain function names when source files are unavailable.
+  * Preserve parsed panic stacks in `WrapPrefix`.
+  * Fix `ParsePanic` to recognize goroutines locked to an OS thread and preserve method names in `created by` frames.
