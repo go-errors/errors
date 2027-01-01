@@ -8,15 +8,21 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        go: ['1.19.x', stable]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: ${{ matrix.go }}
+          go-version: stable
           cache: false
       - run: go test ./...
-      - if: matrix.go == 'stable'
-        run: go vet ./...
+      - run: go vet ./...
+
+  compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.19.x'
+          cache: false
+      - run: go test ./...
