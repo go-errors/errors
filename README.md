@@ -100,3 +100,5 @@ This package is licensed under the MIT license, see LICENSE.MIT for details.
   * Resolve names and locations for inlined calls and retain function names when source files are unavailable.
   * Preserve parsed panic stacks in `WrapPrefix`.
   * Fix `ParsePanic` to recognize goroutines locked to an OS thread and preserve method names in `created by` frames.
+* v1.5.3
+  * On Go versions before 1.20, `errors.Is` and `errors.As` now traverse errors joined with `errors.Join`, matching Go 1.20 and later.
