@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"fmt"
+	"io"
 	"os"
 	"runtime"
 	"strings"
@@ -75,19 +76,25 @@ func (frame *StackFrame) sourceLine() (string, error) {
 	}
 	defer file.Close()
 
-	scanner := bufio.NewScanner(file)
+	// Use a Reader rather than a Scanner: source files (e.g. generated
+	// code) may contain lines longer than bufio.Scanner's token limit.
+	reader := bufio.NewReader(file)
 	currentLine := 1
-	for scanner.Scan() {
-		if currentLine == frame.LineNumber {
-			return string(bytes.Trim(scanner.Bytes(), " \t")), nil
+	for {
+		line, err := reader.ReadBytes('\n')
+		if currentLine == frame.LineNumber && len(line) > 0 {
+			line = bytes.TrimSuffix(line, []byte("\n"))
+			line = bytes.TrimSuffix(line, []byte("\r"))
+			return string(bytes.Trim(line, " \t")), nil
+		}
+		if err != nil {
+			if err == io.EOF {
+				return "???", nil
+			}
+			return "", err
 		}
 		currentLine++
 	}
-	if err := scanner.Err(); err != nil {
-		return "", err
-	}
-
-	return "???", nil
 }
 
 func packageAndName(name string) (string, string) {
