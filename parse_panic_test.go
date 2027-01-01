@@ -2,6 +2,7 @@ package errors
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -108,6 +109,7 @@ func TestParsePanic(t *testing.T) {
 	todo := map[string]string{
 		"createdBy":     createdBy,
 		"normalSplit":   normalSplit,
+		"savedCRLF":     strings.ReplaceAll(normalSplit, "\n", "\r\n"),
 		"lastGoroutine": lastGoroutine,
 	}
 
