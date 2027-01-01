@@ -210,65 +210,72 @@ func TestWrapPrefixError(t *testing.T) {
 	}
 }
 
-func ExampleErrorf(x int) (int, error) {
-	if x%2 == 1 {
-		return 0, Errorf("can only halve even numbers, got %d", x)
+func ExampleErrorf() {
+	halve := func(x int) (int, error) {
+		if x%2 != 0 {
+			return 0, Errorf("can only halve even numbers, got %d", x)
+		}
+		return x / 2, nil
 	}
-	return x / 2, nil
+
+	_, err := halve(3)
+	fmt.Println(err)
+	// Output: can only halve even numbers, got 3
 }
 
-func ExampleWrapError() (error, error) {
-	// Wrap io.EOF with the current stack-trace and return it
-	return nil, Wrap(io.EOF, 0)
+func ExampleWrap() {
+	err := Wrap(io.EOF, 0)
+	fmt.Println(err)
+	// Output: EOF
 }
 
-func ExampleWrapError_skip() {
+func ExampleWrap_skip() {
 	defer func() {
-		if err := recover(); err != nil {
-			// skip 1 frame (the deferred function) and then return the wrapped err
-			err = Wrap(err, 1)
+		if r := recover(); r != nil {
+			// Skip the deferred function's frame.
+			fmt.Println(Wrap(r, 1))
 		}
 	}()
+	panic("oops")
+	// Output: oops
 }
 
-func ExampleIs(reader io.Reader, buff []byte) {
-	_, err := reader.Read(buff)
-	if Is(err, io.EOF) {
-		return
-	}
+func ExampleIs() {
+	err := Wrap(io.EOF, 0)
+	fmt.Println(Is(err, io.EOF))
+	// Output: true
 }
 
-func ExampleNew(UnexpectedEOF error) error {
-	// calling New attaches the current stacktrace to the existing UnexpectedEOF error
-	return New(UnexpectedEOF)
+func ExampleNew() {
+	// Attach the current stack trace to an existing error.
+	err := New(io.ErrUnexpectedEOF)
+	fmt.Println(err)
+	// Output: unexpected EOF
 }
 
-func ExampleWrap() error {
-
-	if err := recover(); err != nil {
-		return Wrap(err, 1)
-	}
-
-	return a()
-}
-
-func ExampleError_Error(err error) {
+func ExampleError_Error() {
+	err := New("oops")
 	fmt.Println(err.Error())
+	// Output: oops
 }
 
-func ExampleError_ErrorStack(err error) {
-	fmt.Println(err.(*Error).ErrorStack())
+func ExampleError_ErrorStack() {
+	err := New("oops")
+	fmt.Println(err.ErrorStack())
 }
 
-func ExampleError_Stack(err *Error) {
-	fmt.Println(err.Stack())
+func ExampleError_Stack() {
+	err := New("oops")
+	fmt.Printf("%s", err.Stack())
 }
 
-func ExampleError_TypeName(err *Error) {
+func ExampleError_TypeName() {
+	err := New(io.EOF)
 	fmt.Println(err.TypeName(), err.Error())
 }
 
-func ExampleError_StackFrames(err *Error) {
+func ExampleError_StackFrames() {
+	err := New("oops")
 	for _, frame := range err.StackFrames() {
 		fmt.Println(frame.File, frame.LineNumber, frame.Package, frame.Name)
 	}
