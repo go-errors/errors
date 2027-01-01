@@ -2,6 +2,7 @@ package errors
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -103,21 +104,12 @@ var result = []StackFrame{
 var resultCreatedBy = append(result,
 	StackFrame{File: "/0/go/src/github.com/loopj/bugsnag-example-apps/go/revelapp/app/controllers/app.go", LineNumber: 14, Name: "App.Index", Package: "github.com/loopj/bugsnag-example-apps/go/revelapp/app/controllers", ProgramCounter: 0x0})
 
-func TestParsePanicCRLF(t *testing.T) {
-	p, err := ParsePanic("panic: boom\r\n\r\ngoroutine 1 [running]:\r\nmain.main()\r\n\tmain.go:42\r\n\r\n")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if p.Err.Error() != "boom" || len(p.frames) != 1 || p.frames[0].LineNumber != 42 {
-		t.Fatalf("unexpected panic: %v, frames: %+v", p.Err, p.frames)
-	}
-}
-
 func TestParsePanic(t *testing.T) {
 
 	todo := map[string]string{
 		"createdBy":     createdBy,
 		"normalSplit":   normalSplit,
+		"savedCRLF":     strings.ReplaceAll(normalSplit, "\n", "\r\n"),
 		"lastGoroutine": lastGoroutine,
 	}
 

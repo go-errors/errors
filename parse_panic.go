@@ -13,6 +13,7 @@ func (p uncaughtPanic) Error() string {
 
 // ParsePanic allows you to get an error object from the output of a go program
 // that panicked. This is particularly useful with https://github.com/mitchellh/panicwrap.
+// It also accepts traces saved with CRLF line endings.
 func ParsePanic(text string) (*Error, error) {
 	lines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
 
