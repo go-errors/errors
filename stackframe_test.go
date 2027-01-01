@@ -1,6 +1,9 @@
 package errors
 
 import (
+	"io/ioutil"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -58,5 +61,37 @@ func TestErrorStackWithoutSource(t *testing.T) {
 	}
 	if stack := err.ErrorStack(); !strings.Contains(stack, "run: ???") {
 		t.Fatalf("missing function name in stack without source: %q", stack)
+	}
+}
+
+func TestSourceLineLongLines(t *testing.T) {
+	dir, err := ioutil.TempDir("", "longline")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, "gen.go")
+	long := strings.Repeat("x", 200000)
+	content := long + "\n\ttarget line\t\n" + long + "\n"
+	if err := ioutil.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		line int
+		want string
+	}{
+		{1, long},
+		{2, "target line"},
+		{3, long},
+		{4, "???"},
+	} {
+		frame := StackFrame{File: path, LineNumber: tc.line}
+		got, err := frame.SourceLine()
+		if err != nil {
+			t.Fatalf("line %d: unexpected error: %v", tc.line, err)
+		}
+		if got != tc.want {
+			t.Fatalf("line %d: got %q... (len %d), want len %d", tc.line, got, len(got), len(tc.want))
+		}
 	}
 }
