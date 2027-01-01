@@ -141,6 +141,27 @@ func TestParsePanic(t *testing.T) {
 	}
 }
 
+func TestParsePanicLockedThread(t *testing.T) {
+	trace := `panic: demo
+
+goroutine 1 [chan receive, locked to thread]:
+main.wait()
+	/tmp/main.go:7 +0x12
+
+goroutine 17 [running, locked to thread]:
+main.run()
+	/tmp/main.go:12 +0x25
+`
+	parsed, err := ParsePanic(trace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	frames := parsed.StackFrames()
+	if len(frames) != 1 || frames[0].Name != "run" || frames[0].LineNumber != 12 {
+		t.Fatalf("expected the running goroutine's frame, got %#v", frames)
+	}
+}
+
 func TestParsePanicCreator(t *testing.T) {
 	for creator, want := range map[string]string{
 		"main.main in goroutine 1":            "main",
