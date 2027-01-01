@@ -33,7 +33,8 @@ func ParsePanic(text string) (*Error, error) {
 			}
 
 		} else if state == "seek" {
-			if strings.HasPrefix(line, "goroutine ") && strings.HasSuffix(line, "[running]:") {
+			if strings.HasPrefix(line, "goroutine ") &&
+				(strings.HasSuffix(line, "[running]:") || strings.HasSuffix(line, "[running, locked to thread]:")) {
 				state = "parsing"
 			}
 
