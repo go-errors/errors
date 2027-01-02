@@ -26,7 +26,18 @@ func ParsePanic(text string) (*Error, error) {
 
 		if state == "start" {
 			if strings.HasPrefix(line, "panic: ") {
-				message = strings.TrimPrefix(line, "panic: ")
+				// Go indents continuation lines by one tab. A second panic
+				// during unwinding has its own indented panic header.
+				lines[i] = strings.TrimPrefix(line, "panic: ")
+				start := i
+				for i+1 < len(lines) && strings.HasPrefix(lines[i+1], "\t") {
+					if strings.HasPrefix(lines[i+1], "\tpanic: ") {
+						break
+					}
+					i++
+					lines[i] = strings.TrimPrefix(lines[i], "\t")
+				}
+				message = strings.Join(lines[start:i+1], "\n")
 				state = "seek"
 			} else {
 				return nil, Errorf("bugsnag.panicParser: Invalid line (no prefix): %s", line)
