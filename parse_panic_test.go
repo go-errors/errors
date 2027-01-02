@@ -141,6 +141,35 @@ func TestParsePanic(t *testing.T) {
 	}
 }
 
+func TestParsePanicMultilineMessage(t *testing.T) {
+	// The runtime prefixes each continuation line with one tab. An empty
+	// line in the message is distinct from the blank line before the stack.
+	trace := "panic: failed to read\n\tsecond line\n\t\n\t\tcontext\n\n" +
+		"goroutine 1 [running]:\nmain.main()\n\t/tmp/main.go:12 +0x25\n"
+	parsed, err := ParsePanic(trace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := parsed.Error(), "failed to read\nsecond line\n\n\tcontext"; got != want {
+		t.Fatalf("message: got %q, want %q", got, want)
+	}
+	if frames := parsed.StackFrames(); len(frames) != 1 || frames[0].Name != "main" || frames[0].LineNumber != 12 {
+		t.Fatalf("unexpected stack: %#v", frames)
+	}
+}
+
+func TestParsePanicNestedMessage(t *testing.T) {
+	trace := "panic: first\n\tpanic: second\n\tdetail\n\n" +
+		"goroutine 1 [running]:\nmain.main.func1()\n\t/tmp/main.go:12 +0x25\n"
+	parsed, err := ParsePanic(trace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := parsed.Error(); got != "first" {
+		t.Fatalf("nested panic became part of the first message: %q", got)
+	}
+}
+
 func TestParsePanicLockedThread(t *testing.T) {
 	trace := `panic: demo
 
